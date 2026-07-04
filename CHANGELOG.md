@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-07-04)
+
+### Updated
+
+- `dragble-integration` -- Added Modules API docs: `Module` type, `addModule()`, `removeModule()`, `onModuleDelete` callback, `ModuleDeleteData` interface, synced modules, category normalization
+- `dragble-config` -- Added `categories` and `defaultCategory` to Modules Library side panel config
+
 ## 1.0.0 (2026-05-12)
 
 ### New

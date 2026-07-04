@@ -111,13 +111,19 @@ options: {
   appearance: {
     sidePanel: {
       tabs: {
-        content: { visible: true },   // CONTENT tab (tools + saved modules)
+        content: { visible: true },   // CONTENT tab (tools)
         modules: { visible: true },    // MODULES tab (rows + custom tabs)
         styles: { visible: true },     // STYLES tab (body settings)
       },
       modulesTab: {
         rows: { visible: true, defaultExpanded: true },
-        savedModules: { visible: true, defaultExpanded: false, title: 'My Modules' },
+        modulesLibrary: {
+          visible: true,
+          defaultExpanded: false,
+          title: 'My Modules',
+          categories: ['Banner', 'footer', 'header'], // Filter/order displayed categories (optional)
+          defaultCategory: 'Banner',                    // Pre-selected category (optional)
+        },
         customTabs: [
           { id: 'snippets', label: 'Snippets', content: '...', icon: 'star', order: 1, visible: true }
         ],
@@ -231,7 +237,7 @@ Feature flags live in `options.features`. All are optional.
 | `languageSelector` | `boolean` | `true` | Show language dropdown in side panel. `false` = language controlled via SDK only |
 | `preheaderText` | `boolean` | `true` | Show preheader text input in Styles panel (email mode only) |
 | `amp` | `boolean` | `false` | Enable AMP for Email (email mode only). Unlocks interactive tools |
-| `modules` | `boolean \| ModuleFeaturesConfig` | `false` | Enable modules (save row as module, synced modules). Not available in `contentType: 'module'` |
+| `modules` | `boolean \| ModuleFeaturesConfig` | `false` | Enable Modules Library (save row as module, synced modules). Not available in `contentType: 'module'` |
 | `header` | `boolean` | `false` | Enable locked header row from SDK. Requires plan permission |
 | `footer` | `boolean` | `false` | Enable locked footer row from SDK. Requires plan permission |
 | `dynamicImage` | `boolean` | `undefined` | Enable dynamic image merge tag on image tool (Business+ plans) |

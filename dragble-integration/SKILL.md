@@ -817,7 +817,8 @@ The editor **waits** for the Promise to resolve before continuing.
 
 | Callback | Signature | Description |
 |---|---|---|
-| `onModuleSave` | `(data: ModuleSaveData) => Promise<ModuleSaveResult>` | User saves a row as a module. Return `{ success: true, moduleId? }` or `{ success: false, error? }`. |
+| `onModuleSave` | `(data: ModuleSaveData) => Promise<ModuleSaveResult>` | User saves a row as a module. Receives row `data`, rendered `html`, generated `thumbnail`, `mode`, `type`, and normalized (lowercase) `category`. Return `{ success: true, moduleId? }` or `{ success: false, error? }`. |
+| `onModuleDelete` | `(data: ModuleDeleteData) => Promise<{ success: boolean; error?: string }>` | User deletes a module from the Modules Library. Return `{ success: true }` to confirm or `{ success: false, error }` to keep it. |
 | `onPreview` | `(html: string) => Promise<string>` | Preview opened. Receives raw HTML, must return (possibly transformed) HTML to display. |
 | `onContentDialog` | `(info: ContentDialogInfo) => Promise<ContentDialogResult>` | Custom tool with `openOnDrop` requests a dialog. Return `{ values }` or `{ cancelled: true }`. |
 
@@ -831,12 +832,21 @@ The editor **waits** for the Promise to resolve before continuing.
   callbacks={{
     linkClick: (data) => window.open(data.url, "_blank"),
     onModuleSave: async (data) => {
+      // data includes: id?, name, category, mode, type, data (row JSON), html, thumbnail?
       const result = await fetch("/api/modules", {
         method: "POST",
         body: JSON.stringify(data),
       });
       const { id } = await result.json();
       return { success: true, moduleId: id };
+    },
+    onModuleDelete: async (data) => {
+      const response = await fetch(`/api/modules/${data.id}`, {
+        method: "DELETE",
+      });
+      return response.ok
+        ? { success: true }
+        : { success: false, error: "Failed to delete module" };
     },
     onPreview: async (html) => {
       // Replace merge tags with sample data before preview
@@ -864,11 +874,142 @@ dragble.init({
       const { id } = await res.json();
       return { success: true, moduleId: id };
     },
+    onModuleDelete: async (data) => {
+      const response = await fetch(`/api/modules/${data.id}`, {
+        method: "DELETE",
+      });
+      return response.ok
+        ? { success: true }
+        : { success: false, error: "Failed to delete module" };
+    },
     onPreview: async (html) => {
       return html.replace(/\{\{first_name\}\}/g, "Jane");
     },
   },
 });
+```
+
+---
+
+## Modules (Reusable Rows)
+
+Modules let users save rows as reusable blocks that appear in the **Modules Library** accordion for drag-and-drop insertion.
+
+### Module Data Structure
+
+```ts
+interface Module {
+  id: string;                          // Unique identifier
+  name: string;                        // Display name in the library
+  category: string;                    // Category (normalized to lowercase by SDK)
+  mode: "email" | "web" | "popup";    // Editor mode
+  type: "standard" | "synced";        // standard = editable copy, synced = linked to source
+  thumbnail?: string;                  // Optional preview image URL
+  data: object;                        // Saved row JSON
+}
+```
+
+Module categories are **canonicalized to lowercase** by the SDK/editor. `"Banner"`, `"banner"`, and `"BANNER"` all become `"banner"`. The UI displays them capitalized.
+
+### Methods
+
+```ts
+// Replace the entire modules list
+editor.setModules([
+  {
+    id: "hero-banner",
+    name: "Hero Banner",
+    category: "Banner",    // normalized to "banner"
+    mode: "email",
+    type: "standard",
+    thumbnail: "https://cdn.example.com/thumbs/hero.png",
+    data: heroRowJson,
+  },
+]);
+
+// Append a single module
+editor.addModule({
+  id: "footer-standard",
+  name: "Standard Footer",
+  category: "footer",
+  mode: "email",
+  type: "standard",
+  data: footerRowJson,
+});
+
+// Remove a module by ID
+editor.removeModule("hero-banner");
+```
+
+### Synced Modules
+
+Synced modules (`type: "synced"`) stay linked to their source. When you update a synced module, all designs using it reflect the changes on next load. Users **cannot edit** the content of a synced module inline — they must update the source module.
+
+```ts
+editor.setModules([
+  {
+    id: "legal-footer",
+    name: "Legal Footer",
+    category: "footer",
+    mode: "email",
+    type: "synced",  // Changes propagate to all designs
+    data: legalFooterRowJson,
+  },
+]);
+```
+
+### Module Save Data (Returned by onModuleSave)
+
+```ts
+interface ModuleSaveData {
+  id?: string;               // Existing module ID (if editing)
+  name: string;              // User-provided name
+  category: string;          // Normalized to lowercase
+  mode: "email" | "web" | "popup";
+  type: "standard" | "synced";
+  data: object;              // Row JSON
+  html: string;              // Rendered HTML
+  thumbnail?: string;        // Auto-generated thumbnail URL
+}
+```
+
+### Module Delete Data (Received by onModuleDelete)
+
+```ts
+interface ModuleDeleteData {
+  id: string;
+  name?: string;
+  category?: string;
+  type?: "standard" | "synced";
+  mode?: "email" | "web" | "popup";
+}
+```
+
+### Complete Callback Example
+
+```tsx
+<DragbleEditor
+  editorKey="ek_..."
+  callbacks={{
+    onModuleSave: async (data) => {
+      // data contains row data, html, thumbnail, mode, type, category
+      const result = await fetch("/api/modules", {
+        method: "POST",
+        body: JSON.stringify(data),
+      });
+      const { id } = await result.json();
+      return { success: true, moduleId: id };
+    },
+    onModuleDelete: async (data) => {
+      const response = await fetch(`/api/modules/${data.id}`, {
+        method: "DELETE",
+      });
+      return response.ok
+        ? { success: true }
+        : { success: false, error: "Failed to delete module" };
+    },
+  }}
+/>
 ```
 
 ---
