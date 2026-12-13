@@ -4,7 +4,7 @@ description: Export content from the Dragble editor as HTML, JSON, plain text, i
 license: MIT
 metadata:
   author: dragble
-  version: "1.0"
+  version: "1.2"
 ---
 
 # Dragble Export & Design Management
@@ -262,16 +262,18 @@ editor.addEventListener("editor:ready", () => {
 
 ### loadDesign
 
-Replaces the current design with the provided JSON. Does not validate the input.
+Replaces the current design with the provided JSON. Does not validate the input. To migrate external Unlayer or Beefree JSON templates instead of native `DesignJson`, use `importDesign()` (see `dragble-template-importer`).
 
 ```ts
 editor.loadDesign(designJson);
+// Preserve undo/redo history when replacing the design
+editor.loadDesign(designJson, { preserveHistory: true });
 ```
 
 **Signature:**
 
 ```ts
-loadDesign(design: DesignJson): void
+loadDesign(design: DesignJson, options?: { preserveHistory?: boolean }): void
 ```
 
 ### loadDesignAsync
@@ -280,8 +282,8 @@ Replaces the current design and resolves once the editor has finished rendering.
 
 ```ts
 try {
-  await editor.loadDesignAsync(designJson);
-  console.log("Design loaded and rendered");
+  const result = await editor.loadDesignAsync(designJson, { preserveHistory: true });
+  console.log("Design loaded:", result.validRowsCount, "rows");
 } catch (err) {
   console.error("Invalid design JSON:", err);
 }
@@ -290,8 +292,28 @@ try {
 **Signature:**
 
 ```ts
-loadDesignAsync(design: DesignJson): Promise<void>
+loadDesignAsync(
+  design: DesignJson,
+  options?: { preserveHistory?: boolean }
+): Promise<{
+  success: boolean;
+  validRowsCount: number;
+  invalidRowsCount: number;
+  errors?: Array<{ path: string; message: string }>;
+}>
 ```
+
+### loadTemplate
+
+Loads a pre-saved template from your Dragble project by ID.
+
+```ts
+await editor.loadTemplate("tpl_abc123");
+```
+
+### importDesign
+
+Imports external **Unlayer** or **Beefree** JSON templates (or native Dragble JSON with image re-hosting) via `editor.importDesign(json, options)`. Returns `{ success, design, report, validation }` — see the `dragble-template-importer` skill for full options and examples.
 
 ### loadBlank
 
@@ -304,21 +326,21 @@ editor.loadBlank();
 **Signature:**
 
 ```ts
-loadBlank(): void
+loadBlank(options?: BlankDesignOptions): void
 ```
 
 ### getDesign
 
-Returns the current design JSON synchronously from the editor's in-memory state.
+Returns the current rendered HTML and design JSON asynchronously from the editor.
 
 ```ts
-const currentDesign: DesignJson = editor.getDesign();
+const { html, json } = await editor.getDesign();
 ```
 
 **Signature:**
 
 ```ts
-getDesign(): DesignJson
+getDesign(): Promise<{ html: string; json: DesignJson }>
 ```
 
 ---
@@ -397,7 +419,8 @@ DesignJson
 | `video` | Embedded video player |
 | `table` | Data table |
 | `timer` | Countdown timer |
-| `form` | Input form |
+| `form` | Input form (AMP in email mode) |
+| `carousel` | Multi-slide image carousel |
 | `spacer` | Vertical spacing block |
 
 ### Column Layouts
@@ -586,16 +609,16 @@ validateTool(
 
 ### selectElement
 
-Selects an element in the editor by its unique ID, opening its property panel.
+Selects an element (`row`, `column`, or `content`) in the editor by its type and ID, opening its property panel.
 
 ```ts
-editor.selectElement("u_content_heading_1");
+editor.selectElement({ type: "content", id: "heading_1" });
 ```
 
 **Signature:**
 
 ```ts
-selectElement(elementId: string): void
+selectElement(target: { type: string; id: string }): void
 ```
 
 ### highlightElement
@@ -604,7 +627,7 @@ Highlights an element in the editor with a visual indicator. Pass `null` to clea
 
 ```ts
 // Highlight an element
-editor.highlightElement("u_content_image_3");
+editor.highlightElement({ type: "content", id: "image_3" });
 
 // Clear highlight
 editor.highlightElement(null);
@@ -613,7 +636,7 @@ editor.highlightElement(null);
 **Signature:**
 
 ```ts
-highlightElement(elementId: string | null): void
+highlightElement(target: { type: string; id: string } | null): void
 ```
 
 ### scrollToElement
@@ -621,29 +644,33 @@ highlightElement(elementId: string | null): void
 Scrolls the editor viewport to bring the specified element into view.
 
 ```ts
-editor.scrollToElement("u_row_5");
+editor.scrollToElement({ type: "row", id: "row_5" });
 ```
 
 **Signature:**
 
 ```ts
-scrollToElement(elementId: string): void
+scrollToElement(target: { type: string; id: string }): void
 ```
 
 ### execCommand
 
-Executes an editor command on the currently selected element.
+Executes a target command (`highlight`, `scroll`, `focus`, or `select`) on a row, column, or content block.
 
 ```ts
-editor.execCommand("bold");
-editor.execCommand("fontSize", "18px");
-editor.execCommand("foreColor", "#ff0000");
+editor.execCommand({
+  action: "select",
+  target: { type: "content", id: "heading_1" },
+});
 ```
 
 **Signature:**
 
 ```ts
-execCommand(command: string, value?: string): void
+execCommand(command: {
+  action: "highlight" | "scroll" | "focus" | "select";
+  target: { type: "row" | "column" | "content"; id: string };
+}): void
 ```
 
 ---

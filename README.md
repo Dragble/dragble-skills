@@ -31,18 +31,20 @@ npx skills update
 ### Remove
 
 ```bash
-npx skills remove dragble-integration dragble-custom-tools dragble-export dragble-config dragble-ai
+npx skills remove dragble-integration dragble-custom-tools dragble-export dragble-config dragble-ai dragble-template-importer dragble-mcp
 ```
 
 ## Skills
 
 | Skill | Description |
-|-------|-------------|
-| `dragble-integration` | Add the editor to React, Vue, Angular, or vanilla JS. Events, callbacks, versioning, TypeScript types. |
+|---|---|
+| `dragble-integration` | Add the editor to React, Vue, Angular, or vanilla JS. Events, callbacks, versioning, TypeScript types, Modules API. |
 | `dragble-custom-tools` | Build custom drag-and-drop tools and property editor widgets. Template engine, property states, transformers, validators. |
 | `dragble-export` | Export HTML, JSON, plain text, image, PDF, or ZIP. Save/load designs, auto-save, design JSON structure, validation. |
 | `dragble-config` | Configure appearance, features, merge tags, fonts, localization, display conditions, collaboration, and editor behavior. |
 | `dragble-ai` | Configure AI text/image generation, external AI backends, asset storage, and image upload. |
+| `dragble-template-importer` | Import Unlayer and Beefree template JSON via `importDesign()`, with image re-hosting (`keep`/`upload`), storage-limit auto-fallback, and fidelity reports. |
+| `dragble-mcp` | Connect AI coding agents (Claude Code, Cursor, OpenCode, Codex) or backend AI copilots to live Dragble editor sessions via MCP. |
 
 ## How It Works
 
@@ -72,6 +74,8 @@ And [50+ more agents](https://www.npmjs.com/package/skills#supported-agents) sup
 "Enable dark theme with the indigo accent color"
 "Configure external S3 storage for image uploads"
 "Add collaboration with commenting for reviewer role"
+"Import an Unlayer or Beefree JSON template and re-host its images to Dragble storage"
+"Connect my Dragble editor to Claude Code or my own AI backend using Dragble MCP"
 ```
 
 ## Packages

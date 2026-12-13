@@ -4,7 +4,7 @@ description: Configure AI features and asset storage for the Dragble editor. Cov
 license: MIT
 metadata:
   author: dragble
-  version: "1.0"
+  version: "1.2"
 ---
 
 # Dragble AI Features & Asset Storage
@@ -28,7 +28,9 @@ The Dragble editor provides two independently configured subsystems:
 | `dragble` | Managed cloud storage (Cloudflare R2) — zero config | Active subscription (default) |
 | `external` | Your own S3-compatible bucket or custom backend | You provide presign/upload/list callbacks |
 
-Both subsystems are configured through `dragble.init()` and are completely independent of each other. You can use Dragble AI with external storage, or external AI with Dragble storage, or any combination.
+Both subsystems are configured inside `options` passed to `dragble.init()` and are completely independent of each other. You can use Dragble AI with external storage, or external AI with Dragble storage, or any combination.
+
+> **Looking for agentic / chat-driven design (AI copilot)?** Use the **Dragble MCP Server** (`dragble-mcp` skill) to connect Claude Code, Cursor, OpenCode, Codex, or your own backend AI copilot directly to the live editor canvas.
 
 ---
 
@@ -36,14 +38,16 @@ Both subsystems are configured through `dragble.init()` and are completely indep
 
 ### Mode Selection
 
-Configure AI mode in `dragble.init()`:
+Configure AI mode inside `options.ai` in `dragble.init()`:
 
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
-  ai: {
-    mode: 'dragble' // 'dragble' | 'external' | 'disabled'
+  editorKey: 'ek_your_editor_key',
+  options: {
+    ai: {
+      mode: 'dragble' // 'dragble' | 'external' | 'disabled'
+    }
   }
 });
 ```
@@ -59,9 +63,11 @@ dragble.init({
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
-  ai: {
-    mode: 'dragble'
+  editorKey: 'ek_your_editor_key',
+  options: {
+    ai: {
+      mode: 'dragble'
+    }
   }
 });
 ```
@@ -73,22 +79,24 @@ No callbacks needed. The editor calls Dragble servers directly. AI credits are d
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
-  ai: {
-    mode: 'external',
-    features: {
-      smartHeading: {
-        enabled: true,
-        generate: async (params) => {
-          const res = await fetch('https://your-api.com/ai/headings', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(params)
-          });
-          return res.json();
+  editorKey: 'ek_your_editor_key',
+  options: {
+    ai: {
+      mode: 'external',
+      features: {
+        smartHeading: {
+          enabled: true,
+          generate: async (params) => {
+            const res = await fetch('https://your-api.com/ai/headings', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(params)
+            });
+            return res.json();
+          }
         }
+        // ... other features
       }
-      // ... other features
     }
   }
 });
@@ -101,23 +109,25 @@ You can set the global mode to `dragble` but override specific features with ext
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
-  ai: {
-    mode: 'dragble', // global default
-    features: {
-      // This feature uses YOUR backend instead of Dragble AI
-      imageGeneration: {
-        enabled: true,
-        generate: async (params) => {
-          const res = await fetch('https://your-api.com/ai/images', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(params)
-          });
-          return res.json();
-        }
-      },
-      // smartHeading, smartText, etc. still use Dragble AI
+  editorKey: 'ek_your_editor_key',
+  options: {
+    ai: {
+      mode: 'dragble', // global default
+      features: {
+        // This feature uses YOUR backend instead of Dragble AI
+        imageGeneration: {
+          enabled: true,
+          generate: async (params) => {
+            const res = await fetch('https://your-api.com/ai/images', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(params)
+            });
+            return res.json();
+          }
+        },
+        // smartHeading, smartText, etc. still use Dragble AI
+      }
     }
   }
 });
@@ -393,98 +403,100 @@ Full init example with ALL AI features wired to an external backend:
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
+  editorKey: 'ek_your_editor_key',
 
-  ai: {
-    mode: 'external',
-    features: {
-      smartHeading: {
-        enabled: true,
-        generate: async ({ context, tone, headingType, industry, count }) => {
-          const res = await fetch('https://your-api.com/ai/headings', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ context, tone, headingType, industry, count })
-          });
-          return res.json(); // { headings: string[] }
-        }
-      },
+  options: {
+    ai: {
+      mode: 'external',
+      features: {
+        smartHeading: {
+          enabled: true,
+          generate: async ({ context, tone, headingType, industry, count }) => {
+            const res = await fetch('https://your-api.com/ai/headings', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ context, tone, headingType, industry, count })
+            });
+            return res.json(); // { headings: string[] }
+          }
+        },
 
-      smartText: {
-        enabled: true,
-        generate: async ({ topic, purpose, tone, length, industry, keywords }) => {
-          const res = await fetch('https://your-api.com/ai/text', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ topic, purpose, tone, length, industry, keywords })
-          });
-          return res.json(); // { text: string, alternatives?: string[] }
-        }
-      },
+        smartText: {
+          enabled: true,
+          generate: async ({ topic, purpose, tone, length, industry, keywords }) => {
+            const res = await fetch('https://your-api.com/ai/text', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ topic, purpose, tone, length, industry, keywords })
+            });
+            return res.json(); // { text: string, alternatives?: string[] }
+          }
+        },
 
-      smartButton: {
-        enabled: true,
-        generate: async ({ action, context, urgency, style, count }) => {
-          const res = await fetch('https://your-api.com/ai/buttons', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ action, context, urgency, style, count })
-          });
-          return res.json(); // { buttons: string[] }
-        }
-      },
+        smartButton: {
+          enabled: true,
+          generate: async ({ action, context, urgency, style, count }) => {
+            const res = await fetch('https://your-api.com/ai/buttons', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ action, context, urgency, style, count })
+            });
+            return res.json(); // { buttons: string[] }
+          }
+        },
 
-      imageGeneration: {
-        enabled: true,
-        generate: async ({ prompt, negativePrompt, style, aspectRatio, count }) => {
-          const res = await fetch('https://your-api.com/ai/images/generate', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ prompt, negativePrompt, style, aspectRatio, count })
-          });
-          return res.json(); // { images: [{ url: string }] }
-        }
-      },
+        imageGeneration: {
+          enabled: true,
+          generate: async ({ prompt, negativePrompt, style, aspectRatio, count }) => {
+            const res = await fetch('https://your-api.com/ai/images/generate', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ prompt, negativePrompt, style, aspectRatio, count })
+            });
+            return res.json(); // { images: [{ url: string }] }
+          }
+        },
 
-      imageSearch: {
-        enabled: true,
-        generate: async ({ query, orientation, color, perPage, page }) => {
-          const res = await fetch(`https://your-api.com/ai/images/search`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ query, orientation, color, perPage, page })
-          });
-          return res.json(); // { images: [{ id, source, url, thumbUrl, width, height, alt }], total }
-        }
-      },
+        imageSearch: {
+          enabled: true,
+          generate: async ({ query, orientation, color, perPage, page }) => {
+            const res = await fetch(`https://your-api.com/ai/images/search`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ query, orientation, color, perPage, page })
+            });
+            return res.json(); // { images: [{ id, source, url, thumbUrl, width, height, alt }], total }
+          }
+        },
 
-      altText: {
-        enabled: true,
-        generate: async ({ imageUrl, context, maxLength }) => {
-          const res = await fetch('https://your-api.com/ai/alt-text', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer YOUR_TOKEN'
-            },
-            body: JSON.stringify({ imageUrl, context, maxLength })
-          });
-          return res.json(); // { altText: string, description?: string }
+        altText: {
+          enabled: true,
+          generate: async ({ imageUrl, context, maxLength }) => {
+            const res = await fetch('https://your-api.com/ai/alt-text', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer YOUR_TOKEN'
+              },
+              body: JSON.stringify({ imageUrl, context, maxLength })
+            });
+            return res.json(); // { altText: string, description?: string }
+          }
         }
       }
     }
@@ -512,14 +524,16 @@ const mode = dragble.getAIMode();
 
 ### Mode Selection
 
-Configure storage mode in `dragble.init()`:
+Configure storage mode inside `options.assetStorage` in `dragble.init()`:
 
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
-  assetStorage: {
-    mode: 'dragble' // 'dragble' | 'external'
+  editorKey: 'ek_your_editor_key',
+  options: {
+    assetStorage: {
+      mode: 'dragble' // 'dragble' | 'external'
+    }
   }
 });
 ```
@@ -536,8 +550,8 @@ No configuration needed. Images are uploaded to Dragble's managed cloud and serv
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx'
-  // assetStorage defaults to { mode: 'dragble' }
+  editorKey: 'ek_your_editor_key'
+  // options.assetStorage defaults to { mode: 'dragble' }
 });
 ```
 
@@ -656,94 +670,96 @@ When a user uploads an image in the editor with external storage configured:
 ```js
 dragble.init({
   containerId: 'editor-container',
-  projectId: 'proj_xxx',
+  editorKey: 'ek_your_editor_key',
 
-  assetStorage: {
-    mode: 'external',
+  options: {
+    assetStorage: {
+      mode: 'external',
 
-    getPresignUrl: async ({ fileName, fileType, fileSize, folder }) => {
-      const res = await fetch('https://your-api.com/storage/presign', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer YOUR_TOKEN'
-        },
-        body: JSON.stringify({ fileName, fileType, fileSize, folder })
-      });
-      return res.json(); // { uploadUrl, fileUrl }
-    },
+      getPresignUrl: async ({ fileName, fileType, fileSize, folder }) => {
+        const res = await fetch('https://your-api.com/storage/presign', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_TOKEN'
+          },
+          body: JSON.stringify({ fileName, fileType, fileSize, folder })
+        });
+        return res.json(); // { uploadUrl, fileUrl }
+      },
 
-    onUpload: async ({ fileUrl, fileName, fileType, fileSize, folder }) => {
-      const res = await fetch('https://your-api.com/storage/confirm', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer YOUR_TOKEN'
-        },
-        body: JSON.stringify({ fileUrl, fileName, fileType, fileSize, folder })
-      });
-      return res.json(); // { url, id }
-    },
+      onUpload: async ({ fileUrl, fileName, fileType, fileSize, folder }) => {
+        const res = await fetch('https://your-api.com/storage/confirm', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_TOKEN'
+          },
+          body: JSON.stringify({ fileUrl, fileName, fileType, fileSize, folder })
+        });
+        return res.json(); // { url, id }
+      },
 
-    onLoadAssets: async ({ folder, page, perPage, search }) => {
-      const params = new URLSearchParams({
-        ...(folder && { folder }),
-        ...(page && { page: String(page) }),
-        ...(perPage && { perPage: String(perPage) }),
-        ...(search && { search })
-      });
-      const res = await fetch(`https://your-api.com/storage/assets?${params}`, {
-        headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
-      });
-      return res.json(); // { assets: [...], total }
-    },
+      onLoadAssets: async ({ folder, page, perPage, search }) => {
+        const params = new URLSearchParams({
+          ...(folder && { folder }),
+          ...(page && { page: String(page) }),
+          ...(perPage && { perPage: String(perPage) }),
+          ...(search && { search })
+        });
+        const res = await fetch(`https://your-api.com/storage/assets?${params}`, {
+          headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+        });
+        return res.json(); // { assets: [...], total }
+      },
 
-    onDeleteAsset: async ({ id, url }) => {
-      const res = await fetch(`https://your-api.com/storage/assets/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
-      });
-      return res.json(); // { success: true }
-    },
+      onDeleteAsset: async ({ id, url }) => {
+        const res = await fetch(`https://your-api.com/storage/assets/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+        });
+        return res.json(); // { success: true }
+      },
 
-    onLoadFolders: async ({ parentFolder }) => {
-      const params = parentFolder ? `?parent=${encodeURIComponent(parentFolder)}` : '';
-      const res = await fetch(`https://your-api.com/storage/folders${params}`, {
-        headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
-      });
-      return res.json(); // { folders: [...] }
-    },
+      onLoadFolders: async ({ parentFolder }) => {
+        const params = parentFolder ? `?parent=${encodeURIComponent(parentFolder)}` : '';
+        const res = await fetch(`https://your-api.com/storage/folders${params}`, {
+          headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+        });
+        return res.json(); // { folders: [...] }
+      },
 
-    onCreateFolder: async ({ name, parentFolder }) => {
-      const res = await fetch('https://your-api.com/storage/folders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer YOUR_TOKEN'
-        },
-        body: JSON.stringify({ name, parentFolder })
-      });
-      return res.json(); // { id, name, path }
-    },
+      onCreateFolder: async ({ name, parentFolder }) => {
+        const res = await fetch('https://your-api.com/storage/folders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_TOKEN'
+          },
+          body: JSON.stringify({ name, parentFolder })
+        });
+        return res.json(); // { id, name, path }
+      },
 
-    onDeleteFolder: async ({ id, path }) => {
-      const res = await fetch(`https://your-api.com/storage/folders/${id}`, {
-        method: 'DELETE',
-        headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
-      });
-      return res.json(); // { success: true }
-    },
+      onDeleteFolder: async ({ id, path }) => {
+        const res = await fetch(`https://your-api.com/storage/folders/${id}`, {
+          method: 'DELETE',
+          headers: { 'Authorization': 'Bearer YOUR_TOKEN' }
+        });
+        return res.json(); // { success: true }
+      },
 
-    onMoveAsset: async ({ assetId, fromFolder, toFolder }) => {
-      const res = await fetch(`https://your-api.com/storage/assets/${assetId}/move`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer YOUR_TOKEN'
-        },
-        body: JSON.stringify({ fromFolder, toFolder })
-      });
-      return res.json(); // { success: true }
+      onMoveAsset: async ({ assetId, fromFolder, toFolder }) => {
+        const res = await fetch(`https://your-api.com/storage/assets/${assetId}/move`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer YOUR_TOKEN'
+          },
+          body: JSON.stringify({ fromFolder, toFolder })
+        });
+        return res.json(); // { success: true }
+      }
     }
   }
 });
@@ -763,9 +779,22 @@ const mode = dragble.getAssetStorageMode();
 // Returns: 'dragble' | 'external'
 
 // Programmatically upload an image (works with both modes)
-const result = await dragble.uploadImage(file);
-// file: File object
-// Returns: { url: string } — the public URL of the uploaded image
+const uploadRes = await dragble.uploadImage(file, {
+  folderId: 'folder_123',
+  altText: 'Hero banner',
+  onProgress: (progress) => console.log(progress.percentage),
+});
+// Returns: { success: boolean, url?: string, asset?: AssetData }
+
+// Query project assets & folders
+const { assets, total } = await dragble.listAssets({ page: 1, limit: 20, search: 'logo' });
+await dragble.deleteAsset('asset_123');
+const folders = await dragble.listAssetFolders();
+const newFolder = await dragble.createAssetFolder('Campaigns');
+
+// Get quota and storage mode summary
+const info = await dragble.getStorageInfo();
+// Returns: { usedBytes, limitBytes, assetCount, isCustomStorage, storageProvider? }
 ```
 
 ---

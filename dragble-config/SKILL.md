@@ -4,7 +4,7 @@ description: Configure the Dragble editor appearance, features, merge tags, spec
 license: MIT
 metadata:
   author: dragble
-  version: "1.0"
+  version: "1.2"
 ---
 
 # Dragble Editor Configuration
@@ -43,7 +43,7 @@ dragble.init({
 | `callbacks` | `DragbleCallbacks` | No | Event callbacks (`onReady`, `onChange`, `onLoad`, `onError`, `onModuleSave`, `onPreview`, `onContentDialog`, etc.) |
 | `options` | `EditorOptions` | No | All editor configuration (appearance, tools, features, locale, merge tags, etc.) |
 | `editorUrl` | `string` | No | Custom editor source URL for enterprise self-hosted editors |
-| `editorVersion` | `'stable' \| 'latest' \| string` | No | Editor version to load. Default: `'latest'`. Ignored when `editorUrl` is set |
+| `editorVersion` | `'latest' \| string` | No | Editor version to load: `'latest'` (default) or exact version (e.g. `'1.0.0'`, `'1.0.1'`). Ignored when `editorUrl` is set |
 | `environment` | `'production' \| 'development' \| 'staging'` | No | Environment mode |
 
 ```js
@@ -242,6 +242,7 @@ Feature flags live in `options.features`. All are optional.
 | `footer` | `boolean` | `false` | Enable locked footer row from SDK. Requires plan permission |
 | `dynamicImage` | `boolean` | `undefined` | Enable dynamic image merge tag on image tool (Business+ plans) |
 | `collaboration` | `boolean \| CollaborationFeaturesConfig` | `false` | Team collaboration (commenting, reviewer role). See [Collaboration](#collaboration) |
+| `mcp` | `boolean` | `true` (Starter+) | Enable MCP Server pairing / backend copilot integration. Set `false` to opt out for an embed (see `dragble-mcp`) |
 | `export` | `ExportFeaturesConfig` | all `true` | Granular export toggles: `{ html, json, image, pdf, zip }` |
 
 ```js
@@ -784,6 +785,12 @@ options: {
 }
 ```
 
+```js
+// Jump directly to a comment or open a row's comment thread panel
+dragble.showComment('comment-id-123');
+dragble.openCommentPanel('row-id-456');
+```
+
 ---
 
 ## Editor Behavior
@@ -837,6 +844,11 @@ dragble.setEditorConfig({
 });
 
 const config = await dragble.getEditorConfig();
+
+// Switch editor mode ('email' | 'web' | 'popup') or update partial options dynamically
+dragble.setEditorMode('web');
+dragble.setOptions({ locale: 'fr-FR' });
+dragble.registerColumns([33, 34, 33]);
 ```
 
 ---
@@ -913,6 +925,7 @@ const bodyValues = await dragble.getBodyValues();
 | `table` | Table |
 | `timer` | Countdown timer |
 | `form` | Form (AMP only in email mode) |
+| `carousel` | Interactive image carousel |
 | `spacer` | Vertical spacer |
 | `paragraph` | Alias for `text` |
 
@@ -1106,7 +1119,7 @@ Popup background color and image are managed through `bodyValues`, not `popupVal
 
 ```js
 // Access popup background via design, not popup values
-const design = await dragble.getDesign();
+const { json: design } = await dragble.getDesign();
 const bgColor = design.body.values.backgroundColor;
 ```
 
